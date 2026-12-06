@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<treebank>
+  <!-- tokens means "surface tokens", e.g. Spanish "vámonos" counts as one token
+       words means "syntactic words", e.g. Spanish "vámonos" is split to two words, "vamos" and "nos"
+       fused is the number of tokens that are split to two or more syntactic words
+       The words and fused elements can be omitted if no token is split to smaller syntactic words. -->
+  <size>
+    <total><sentences>276</sentences><tokens>9273</tokens><words>9273</words><fused>0</fused></total>
+    <train><sentences>0</sentences><tokens>0</tokens><words>0</words><fused>0</fused></train>
+    <dev><sentences>0</sentences><tokens>0</tokens><words>0</words><fused>0</fused></dev>
+    <test><sentences>276</sentences><tokens>9273</tokens><words>9273</words><fused>0</fused></test>
+  </size>
+  <lemmas unique="1716" /><!-- the, ,, ., be, to, of, shall, and, a, -, ), (, in, for, : -->
+  <forms unique="1952" /><!-- the, ,, ., to, of, shall, and, a, -, ), be, (, in, for, : -->
+  <fusions unique="0" /><!--  -->
+  <!-- Statistics of universal POS tags. The comments show the most frequent lemmas. -->
+  <tags unique="17">
+    <tag name="ADJ">647</tag><!-- following, m, able, local, available, current, active, failed, new, continuous -->
+    <tag name="ADP">781</tag><!-- of, to, in, for, with, from, on, by, as, at -->
+    <tag name="ADV">185</tag><!-- e.g., more, up, non, at, out, previously, no, off, on -->
+    <tag name="AUX">492</tag><!-- be, shall, will, do, have, must, can, should, could, may -->
+    <tag name="CCONJ">267</tag><!-- and, or, but, both, &, plus -->
+    <tag name="DET">936</tag><!-- the, a, an, all, this, any, no, each, its, their -->
+    <tag name="INTJ">3</tag><!-- no, ok, yes -->
+    <tag name="NOUN">2650</tag><!-- system, data, flight, sms, user, service, message, time, operation, interface -->
+    <tag name="NUM">317</tag><!-- 1, 2, 3, 4, 5, two, 50, 8, a, b -->
+    <tag name="PART">165</tag><!-- to, not, ’s, 's, ot, ’ -->
+    <tag name="PRON">83</tag><!-- that, it, there, one, all, which, this, you, i, when -->
+    <tag name="PROPN">293</tag><!-- NPAC, HATS, TCS, ASPERA-3, AC-130U, MEX, NDE, EIRENE, FPMS, MC-130H -->
+    <tag name="PUNCT">1455</tag><!-- ,, ., ), -, (, :, [, ], •, “ -->
+    <tag name="SCONJ">163</tag><!-- when, if, as, that, than, of, for, by, after, whether -->
+    <tag name="SYM">98</tag><!-- /, =, %, -, &, °, +, #, x, ### -->
+    <tag name="VERB">721</tag><!-- display, provide, select, have, use, allow, create, receive, send, report -->
+    <tag name="X">17</tag><!-- _, s, VP, capita, per -->
+  </tags>
+  <!-- Statistics of features and values. The comments show the most frequent word forms. -->
+  <feats unique="6">
+    <feat name="ExtPos" value="SCONJ" upos="ADJ">1</feat><!-- such -->
+    <feat name="Number" value="Plur" upos="AUX,NOUN,PRON,VERB">450</feat><!-- are, nodes, systems, hours, errors, levels, operations, calls, conditions, quantities -->
+    <feat name="Number" value="Sing" upos="AUX,NOUN,VERB">2462</feat><!-- be, is, system, data, flight, SMS, user, time, message, service -->
+    <feat name="Tense" value="Past" upos="AUX,VERB">292</feat><!-- displaying, using, diagnosed, received, specified, based, been, used, configured, defined -->
+    <feat name="Tense" value="Pres" upos="AUX">205</feat><!-- be, is, are, was -->
+    <feat name="Typo" value="Yes" upos="ADJ,AUX,NOUN">8</feat><!-- Stand, air, count, ground, mont, multi, take, to -->
+  </feats>
+  <!-- Statistics of universal dependency relations. -->
+  <deps unique="38">
+    <dep name="acl">125</dep>
+    <dep name="acl:relcl">28</dep>
+    <dep name="advcl">117</dep>
+    <dep name="advmod">243</dep>
+    <dep name="amod">510</dep>
+    <dep name="appos">121</dep>
+    <dep name="aux">282</dep>
+    <dep name="aux:pass">125</dep>
+    <dep name="case">758</dep>
+    <dep name="cc">299</dep>
+    <dep name="ccomp">21</dep>
+    <dep name="compound">457</dep>
+    <dep name="conj">440</dep>
+    <dep name="cop">83</dep>
+    <dep name="csubj">2</dep>
+    <dep name="csubj:pass">1</dep>
+    <dep name="dep">8</dep>
+    <dep name="det">920</dep>
+    <dep name="expl">11</dep>
+    <dep name="fixed">56</dep>
+    <dep name="flat">62</dep>
+    <dep name="goeswith">7</dep>
+    <dep name="iobj">24</dep>
+    <dep name="list">116</dep>
+    <dep name="mark">253</dep>
+    <dep name="nmod">904</dep>
+    <dep name="nsubj">328</dep>
+    <dep name="nsubj:outer">1</dep>
+    <dep name="nsubj:pass">105</dep>
+    <dep name="nummod">226</dep>
+    <dep name="obj">361</dep>
+    <dep name="obl">318</dep>
+    <dep name="obl:agent">22</dep>
+    <dep name="parataxis">127</dep>
+    <dep name="punct">1455</dep>
+    <dep name="reparandum">2</dep>
+    <dep name="root">276</dep>
+    <dep name="xcomp">79</dep>
+  </deps>
+</treebank>
