@@ -1,0 +1,19 @@
+[project]
+name = "compression-experiment"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "Joao-Pedro-P-Holanda",email = "joaopedroph.dev@gmail.com"}
+]
+readme = "README.md"
+requires-python = ">=3.14,<4.0"
+dependencies = [
+    "conllu (==6.1.1)"
+]
+
+[tool.poetry]
+packages = [{include = "compression_experiment", from = "src"}]
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"

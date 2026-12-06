@@ -1,0 +1,210 @@
+---
+- name: Configure the compression experiment VM
+  hosts: arch
+  become: true
+  gather_facts: false
+
+  vars:
+    experiment_repository: "https://github.com/Joao-Pedro-P-Holanda/compression-experiment.git"
+    experiment_ref: HEAD
+    experiment_directory: /opt/experiment
+    deployment_source: local
+    deployment_archive: "{{ playbook_dir }}/.vm/compression-experiment.tar.gz"
+    results_mount_tag: results
+    run_benchmark: false
+    benchmark_runs: 5
+    benchmark_warmups: 1
+
+  pre_tasks:
+    - name: Wait for the VM SSH port
+      ansible.builtin.wait_for:
+        host: "{{ ansible_host }}"
+        port: "{{ ansible_port }}"
+        timeout: 300
+      delegate_to: localhost
+      become: false
+
+    - name: Wait until SSH accepts commands
+      ansible.builtin.raw: /bin/true
+      register: ssh_check
+      until: ssh_check.rc == 0
+      retries: 60
+      delay: 5
+      changed_when: false
+
+    # The official basic Arch image has no Python, which Ansible modules need.
+    - name: Bootstrap Python on the basic Arch image
+      ansible.builtin.raw: |
+        if ! command -v python3 >/dev/null 2>&1; then
+          sudo pacman -S --noconfirm --needed python
+          printf '\nANSIBLE_PYTHON_BOOTSTRAPPED\n'
+        fi
+      register: python_bootstrap
+      changed_when: "'ANSIBLE_PYTHON_BOOTSTRAPPED' in python_bootstrap.stdout"
+
+    - name: Gather facts after connecting
+      ansible.builtin.setup:
+
+  tasks:
+    - name: Install compression tools and Git
+      community.general.pacman:
+        name:
+          - xz
+          - gzip
+          - bzip2
+          - lz4
+          - git
+        state: present
+        update_cache: true
+
+    - name: Create the experiment directory
+      ansible.builtin.file:
+        path: "{{ experiment_directory }}"
+        state: directory
+
+    - name: Initialize the Git deployment
+      ansible.builtin.command:
+        argv:
+          - git
+          - init
+          - "{{ experiment_directory }}"
+        creates: "{{ experiment_directory }}/.git"
+      when: deployment_source == "git"
+
+    - name: Check the Git origin remote
+      ansible.builtin.command:
+        argv:
+          - git
+          - -C
+          - "{{ experiment_directory }}"
+          - remote
+          - get-url
+          - origin
+      register: git_origin
+      changed_when: false
+      failed_when: false
+      when: deployment_source == "git"
+
+    - name: Update the Git origin remote
+      ansible.builtin.command:
+        argv:
+          - git
+          - -C
+          - "{{ experiment_directory }}"
+          - remote
+          - set-url
+          - origin
+          - "{{ experiment_repository }}"
+      when: deployment_source == "git" and git_origin.rc == 0
+
+    - name: Add the Git origin remote
+      ansible.builtin.command:
+        argv:
+          - git
+          - -C
+          - "{{ experiment_directory }}"
+          - remote
+          - add
+          - origin
+          - "{{ experiment_repository }}"
+      when: deployment_source == "git" and git_origin.rc != 0
+
+    - name: Fetch the selected Git revision
+      ansible.builtin.command:
+        argv:
+          - git
+          - -C
+          - "{{ experiment_directory }}"
+          - fetch
+          - --depth=1
+          - origin
+          - "{{ experiment_ref }}"
+      when: deployment_source == "git"
+
+    - name: Archive the local project without VM images or runtime data
+      ansible.builtin.command:
+        argv:
+          - tar
+          - --create
+          - --gzip
+          - "--file={{ deployment_archive }}"
+          - --exclude=./.vm
+          - --exclude=./results
+          - --exclude=./.git
+          - "--exclude=*.qcow2"
+          - "--exclude=*.iso"
+          - "--directory={{ playbook_dir }}"
+          - .
+      delegate_to: localhost
+      become: false
+      when: deployment_source == "local"
+
+    - name: Remove the previous corpus copy from the VM
+      ansible.builtin.file:
+        path: "{{ experiment_directory }}/Corpus"
+        state: absent
+
+    - name: Reset the Git deployment to the fetched revision
+      ansible.builtin.command:
+        argv:
+          - git
+          - -C
+          - "{{ experiment_directory }}"
+          - reset
+          - --hard
+          - FETCH_HEAD
+      when: deployment_source == "git"
+
+    - name: Remove obsolete untracked files from the Git deployment
+      ansible.builtin.command:
+        argv:
+          - git
+          - -C
+          - "{{ experiment_directory }}"
+          - clean
+          - -fd
+      when: deployment_source == "git"
+
+    - name: Allow the guest user to inspect the Git deployment
+      ansible.builtin.command:
+        argv:
+          - git
+          - config
+          - --global
+          - --add
+          - safe.directory
+          - "{{ experiment_directory }}"
+      become: false
+      when: deployment_source == "git"
+
+    - name: Copy and extract the local project in the VM for testing
+      ansible.builtin.unarchive:
+        src: "{{ deployment_archive }}"
+        dest: "{{ experiment_directory }}"
+      when: deployment_source == "local"
+
+    - name: Create the results mount point
+      ansible.builtin.file:
+        path: "{{ experiment_directory }}/results"
+        state: directory
+
+    - name: Mount the host results directory through virtio 9p
+      ansible.posix.mount:
+        path: "{{ experiment_directory }}/results"
+        src: "{{ results_mount_tag }}"
+        fstype: 9p
+        opts: trans=virtio,version=9p2000.L
+        state: mounted
+
+    - name: Run the compression benchmark in the VM
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/python3
+          - "{{ experiment_directory }}/src/compression_experiment/measure_compression.py"
+          - --runs
+          - "{{ benchmark_runs | string }}"
+          - --warmups
+          - "{{ benchmark_warmups | string }}"
+        chdir: "{{ experiment_directory }}"
+      when: run_benchmark | bool
+      changed_when: true
