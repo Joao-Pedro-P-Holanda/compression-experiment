@@ -92,7 +92,9 @@ Use `poetry run python src/compression_experiment/compression_stats.py --help` t
 poetry run python src/compression_experiment/conllu_info.py
 ```
 
-Results are written to `results/text-statistics.csv` (one row per file, overwritten on every run). The columns are `corpus`, `language`, `split`, `word_count`, `mean_word_length`, `min_word_length`, `max_word_length`, `type_token_ratio`, `mean_morphological_variation`, `min_morphological_variation` and `max_morphological_variation`.
+Results are written to `results/text-statistics.csv` (one row per file, overwritten on every run). The columns are `corpus`, `language`, `split`, `word_count`, `mean_word_length`, `min_word_length`, `max_word_length`, `type_token_ratio`, `mean_lemma_morphological_variation`, `min_lemma_morphological_variation` and `max_lemma_morphological_variation`.
+
+The morphological variation counts, for every **lemma**, how many distinct feature tuples (Gender, Number, Mood, Person, Tense, VerbForm, Voice) it is observed with. Grouping by lemma gathers all the inflected forms of a lemma together, so the metric measures how rich the inflection is.
 
 The morphological variations are also written per corpus in `results/variations/<corpus>.json` (one file per CoNLL-U file). Each file is a JSON object that maps a lemma to the surface forms observed for it:
 
@@ -109,7 +111,7 @@ Counting rules:
 - the word count comes from the official `stats.xml` of the corpus: the `<tokens>` entry of the matching split minus the number of `PUNCT` tokens, which is counted from the CoNLL-U file. A missing `stats.xml` or a missing split entry is an error;
 - empty nodes (`15.1`) and the subtokens of multi-word tokens (MWT) are not counted as words;
 - a MWT counts as a single word, using its own FORM;
-- the morphological variation is the mean number of distinct `(Gender, Number, Mood, Person, Tense, VerbForm, Voice)` combinations per FORM, restricted to the `ADJ, NOUN, VERB, AUX, DET, NUM, PART, PRON` upos; `NUM` tokens enter only when `NumForm=Word`; `min_morphological_variation` and `max_morphological_variation` are the smallest and largest number of combinations found in any FORM of the corpus;
+- the morphological variation is the mean number of distinct `(Gender, Number, Mood, Person, Tense, VerbForm, Voice)` combinations per LEMA, restricted to the `ADJ, NOUN, VERB, AUX, DET, NUM, PART, PRON` upos; `NUM` tokens enter only when `NumForm=Word`; `min_lemma_morphological_variation` and `max_lemma_morphological_variation` are the smallest and largest number of combinations found in any LEMA of the corpus;
 - `min_word_length` and `max_word_length` are the shortest and the longest word of the corpus, excluding punctuation and `NUM` tokens whose `NumForm` is not `Word`;
 - `NUM` tokens excluded from word length and morphological variation still count normally in the word count and TTR;
 - every subtoken of a MWT keeps its own feature tuple, bound to its own FORM — the tuples are never combined, so a MWT such as `diz-me` contributes the tuple of `diz` to the FORM `diz` and the tuple of `me` to the FORM `me`;
@@ -127,7 +129,7 @@ poetry run python src/compression_experiment/language_stats.py
 
 Results are written to `results/language-statistics.csv` in long format — one row per (language, metric) — with the columns `language`, `language_name`, `metric`, `files`, `total`, `mean`, `median`, `std_dev`, `min` and `max`. The averages are unweighted, so every file of a language counts the same. The `total` column is only filled for `word_count`, where it is the number of words of the language; summing ratios is meaningless, so it is left empty for the other metrics.
 
-The `min` and `max` columns are the real extremes, not the extremes of the file means: for `mean_word_length` and `mean_morphological_variation` they come from the `min_*` and `max_*` columns of each corpus, so the minimum is the shortest word (or the least varying FORM) found anywhere in the language and the maximum is the longest word (or the most varying FORM). For `word_count` and `type_token_ratio` they are the smallest and largest values across the files of the language.
+The `min` and `max` columns are the real extremes, not the extremes of the file means: for `mean_word_length` and `mean_lemma_morphological_variation` they come from the `min_*` and `max_*` columns of each corpus, so the minimum is the shortest word (or the least varying LEMA) found anywhere in the language and the maximum is the longest word (or the most varying LEMA). For `word_count` and `type_token_ratio` they are the smallest and largest values across the files of the language.
 
 Use `poetry run python src/compression_experiment/language_stats.py --help` to change the input file, the output file or to filter by split (`--split dev|test|train`).
 
