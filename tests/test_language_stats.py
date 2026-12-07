@@ -13,10 +13,10 @@ from compression_experiment.language_stats import (
 )
 
 STATISTICS_CSV = """\
-corpus,language,split,word_count,mean_word_length,min_word_length,max_word_length,type_token_ratio,mean_morphological_variation,min_morphological_variation,max_morphological_variation
-en_a-ud-dev,en,dev,100,4.0,1,14,0.5,1.0,1,2
-en_b-ud-test,en,test,200,6.0,2,20,0.7,2.0,1,5
-pt_a-ud-dev,pt,dev,300,5.0,1,10,0.3,3.0,2,4
+corpus,language,split,word_count,mean_word_length,min_word_length,max_word_length,type_token_ratio,mean_lemma_morphological_variation,min_lemma_morphological_variation,max_lemma_morphological_variation
+en_a-ud-dev,en,dev,100,4.0,1,14,0.5,1.5,1,3
+en_b-ud-test,en,test,200,6.0,2,20,0.7,2.5,1,6
+pt_a-ud-dev,pt,dev,300,5.0,1,10,0.3,3.5,2,5
 """
 
 
@@ -43,7 +43,7 @@ class SummarizeTest(unittest.TestCase):
                 "word_count",
                 "mean_word_length",
                 "type_token_ratio",
-                "mean_morphological_variation",
+                "mean_lemma_morphological_variation",
             },
         )
 
@@ -73,8 +73,12 @@ class SummarizeTest(unittest.TestCase):
         # Mínimo = menor min_* do idioma; máximo = maior max_* do idioma.
         self.assertEqual(summary[("en", "mean_word_length")]["min"], 1.0)
         self.assertEqual(summary[("en", "mean_word_length")]["max"], 20.0)
-        self.assertEqual(summary[("en", "mean_morphological_variation")]["min"], 1.0)
-        self.assertEqual(summary[("en", "mean_morphological_variation")]["max"], 5.0)
+        self.assertEqual(
+            summary[("en", "mean_lemma_morphological_variation")]["min"], 1.0
+        )
+        self.assertEqual(
+            summary[("en", "mean_lemma_morphological_variation")]["max"], 6.0
+        )
 
     def test_extremes_are_not_taken_from_the_means(self) -> None:
         # As médias (4.0 e 6.0) limitariam o mínimo a 4.0 e o máximo a 6.0,

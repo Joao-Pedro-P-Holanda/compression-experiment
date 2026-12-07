@@ -161,10 +161,10 @@ class ComputeStatisticsTest(unittest.TestCase):
         analysis = compute_statistics(path)
 
         self.assertAlmostEqual(
-            analysis.statistics.mean_morphological_variation, 1.0, places=6
+            analysis.statistics.mean_lemma_morphological_variation, 1.0, places=6
         )
-        self.assertEqual(analysis.statistics.min_morphological_variation, 1)
-        self.assertEqual(analysis.statistics.max_morphological_variation, 1)
+        self.assertEqual(analysis.statistics.min_lemma_morphological_variation, 1)
+        self.assertEqual(analysis.statistics.max_lemma_morphological_variation, 1)
         self.assertEqual(
             analysis.variations,
             {"three": {"three"}, "word": {"Word"}},
@@ -181,7 +181,7 @@ class ComputeStatisticsTest(unittest.TestCase):
         # O subtoken NUM não entra na morfologia, mas o subtoken NOUN entra.
         self.assertEqual(analysis.variations, {"abc": {"abc"}})
         self.assertAlmostEqual(
-            analysis.statistics.mean_morphological_variation, 1.0, places=6
+            analysis.statistics.mean_lemma_morphological_variation, 1.0, places=6
         )
 
     def test_non_word_numerals_remain_in_word_count_and_ttr(self) -> None:
@@ -199,26 +199,36 @@ class ComputeStatisticsTest(unittest.TestCase):
         path = self.write_corpus("en_sample-ud-dev.conllu", SIMPLE_CORPUS)
         stats = compute_statistics(path).statistics
 
-        # Cada FORM analisada aparece uma única vez, logo há uma variação
-        # por FORM ("Word", "Words", "Multi" e "word").
-        self.assertAlmostEqual(stats.mean_morphological_variation, 1.0, places=6)
+        # Cada LEMA tem a sua própria variação: "word" reúne três tuplas
+        # distintas e "multi" uma, logo a média do corpus é 2.
+        self.assertAlmostEqual(stats.mean_lemma_morphological_variation, 2.0, places=6)
 
-    def test_min_and_max_morphological_variation(self) -> None:
+    def test_min_and_max_lemma_morphological_variation(self) -> None:
         path = self.write_corpus("en_sample-ud-dev.conllu", SIMPLE_CORPUS)
         stats = compute_statistics(path).statistics
 
-        self.assertEqual(stats.min_morphological_variation, 1)
-        self.assertEqual(stats.max_morphological_variation, 1)
+        self.assertEqual(stats.min_lemma_morphological_variation, 1)
+        self.assertEqual(stats.max_lemma_morphological_variation, 3)
 
     def test_morphological_variation_detects_multiple_tuples(self) -> None:
         path = self.write_corpus("en_sample-ud-test.conllu", VARIATION_CORPUS)
         stats = compute_statistics(path).statistics
 
-        # "Word" tem duas tuplas distintas (Number=Sing e Number=Plur) e é a
-        # única FORM analisada.
-        self.assertAlmostEqual(stats.mean_morphological_variation, 2.0, places=6)
-        self.assertEqual(stats.min_morphological_variation, 2)
-        self.assertEqual(stats.max_morphological_variation, 2)
+        # O lema "word" tem duas tuplas distintas (Number=Sing e Number=Plur)
+        # e é o único lema analisado.
+        self.assertAlmostEqual(stats.mean_lemma_morphological_variation, 2.0, places=6)
+        self.assertEqual(stats.min_lemma_morphological_variation, 2)
+        self.assertEqual(stats.max_lemma_morphological_variation, 2)
+
+    def test_morphology_histograms_match_the_corpus_statistics(self) -> None:
+        path = self.write_corpus("en_sample-ud-dev.conllu", SIMPLE_CORPUS)
+        analysis = compute_statistics(path)
+
+        # Dois lemas: um com variação 1 e outro com variação 3.
+        self.assertEqual(analysis.morphology.by_lemma, {1: 1, 3: 1})
+        self.assertAlmostEqual(analysis.morphology.mean(), 2.0, places=6)
+        self.assertEqual(analysis.morphology.minimum(), 1)
+        self.assertEqual(analysis.morphology.maximum(), 3)
 
     def test_subtokens_keep_their_own_forms_in_morphology(self) -> None:
         path = self.write_corpus("en_sample-ud-dev.conllu", SIMPLE_CORPUS)
@@ -228,7 +238,7 @@ class ComputeStatisticsTest(unittest.TestCase):
         # morfológica, mas não conta como palavra.
         self.assertEqual(analysis.statistics.word_count, 3)
         self.assertAlmostEqual(
-            analysis.statistics.mean_morphological_variation, 1.0, places=6
+            analysis.statistics.mean_lemma_morphological_variation, 2.0, places=6
         )
 
     def test_variations_group_forms_by_lemma(self) -> None:
@@ -275,7 +285,7 @@ class ComputeStatisticsTest(unittest.TestCase):
         # análise morfológica com a sua própria tupla.
         self.assertEqual(analysis.statistics.word_count, 1)
         self.assertAlmostEqual(
-            analysis.statistics.mean_morphological_variation, 1.0, places=6
+            analysis.statistics.mean_lemma_morphological_variation, 1.0, places=6
         )
 
 
@@ -325,8 +335,8 @@ class MainTest(unittest.TestCase):
         self.assertEqual(rows[0]["word_count"], "3")
         self.assertEqual(rows[0]["min_word_length"], "4")
         self.assertEqual(rows[0]["max_word_length"], "5")
-        self.assertEqual(rows[0]["min_morphological_variation"], "1")
-        self.assertEqual(rows[0]["max_morphological_variation"], "1")
+        self.assertEqual(rows[0]["min_lemma_morphological_variation"], "1")
+        self.assertEqual(rows[0]["max_lemma_morphological_variation"], "3")
 
     def test_writes_variations_file_per_corpus(self) -> None:
         _ = self.write_corpus("en_sample-ud-dev.conllu", SIMPLE_CORPUS)

@@ -6,9 +6,10 @@ Para cada idioma, cada métrica é resumida com o número de arquivos, o total, 
 média, a mediana, o desvio padrão, o mínimo e o máximo. A média é calculada sem
 ponderação: cada arquivo do idioma pesa o mesmo.
 
-O mínimo e o máximo de `mean_word_length` e de `mean_morphological_variation`
-não vêm das médias dos arquivos: eles usam as colunas `min_*` e `max_*` de cada
-corpus, ou seja, os extremos reais das palavras e das FORMs do corpus.
+O mínimo e o máximo de `mean_word_length` e de
+`mean_lemma_morphological_variation` não vêm das médias dos arquivos: eles
+usam as colunas `min_*` e `max_*` de cada corpus, ou seja, os extremos reais
+das palavras e dos LEMAs do corpus.
 
 A coluna `total` só é preenchida para métricas de contagem (word_count), onde
 representa o total de palavras do idioma; a soma de razões (TTR, tamanho médio
@@ -31,7 +32,7 @@ METRIC_ORDER = (
     "word_count",
     "type_token_ratio",
     "mean_word_length",
-    "mean_morphological_variation",
+    "mean_lemma_morphological_variation",
 )
 
 # Colunas de onde vêm o mínimo e o máximo de cada métrica.
@@ -39,9 +40,9 @@ EXTREME_SOURCES = {
     "word_count": ("word_count", "word_count"),
     "type_token_ratio": ("type_token_ratio", "type_token_ratio"),
     "mean_word_length": ("min_word_length", "max_word_length"),
-    "mean_morphological_variation": (
-        "min_morphological_variation",
-        "max_morphological_variation",
+    "mean_lemma_morphological_variation": (
+        "min_lemma_morphological_variation",
+        "max_lemma_morphological_variation",
     ),
 }
 
@@ -53,9 +54,9 @@ REQUIRED_COLUMNS = (
     "mean_word_length",
     "min_word_length",
     "max_word_length",
-    "mean_morphological_variation",
-    "min_morphological_variation",
-    "max_morphological_variation",
+    "mean_lemma_morphological_variation",
+    "min_lemma_morphological_variation",
+    "max_lemma_morphological_variation",
 )
 
 # Métricas em que a soma dos valores tem significado.

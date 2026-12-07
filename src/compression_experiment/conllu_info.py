@@ -5,8 +5,12 @@ usando o pacote conllu
 As estatísticas extraídas são:
 - Type-Token Ratio: razão entre a quantidade de FORMs únicas e a quantidade de
   palavras do texto
-- Variação Morfológica média: para cada FORM, a quantidade de variações na tupla
+- Variação Morfológica média: para cada LEMA, a quantidade de variações na tupla
   de valores (Gender, Number, Mood, Person, Tense, VerbForm, Voice).
+  Como um lema reúne todas as suas formas flexionadas, a tupla de features de
+  cada forma entra no mesmo conjunto: a variação de um lema é a quantidade de
+  tuplas distintas observadas em todas as suas formas. A métrica mede a
+  riqueza morfológica da inflexão.
   Essa métrica só se aplica aos tokens com upos: ADJ, NOUN, VERB, AUX, DET,
   NUM, PART e PRON. Tokens NUM entram somente quando NumForm=Word. O restante
   deve ser excluído da contagem
@@ -31,7 +35,7 @@ import csv
 import json
 import sys
 import xml.etree.ElementTree as ET
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -65,9 +69,9 @@ CSV_FIELDS = (
     "min_word_length",
     "max_word_length",
     "type_token_ratio",
-    "mean_morphological_variation",
-    "min_morphological_variation",
-    "max_morphological_variation",
+    "mean_lemma_morphological_variation",
+    "min_lemma_morphological_variation",
+    "max_lemma_morphological_variation",
 )
 
 FeatureTuple = tuple[str | None, ...]
@@ -139,9 +143,9 @@ class CorpusStatistics:
     min_word_length: int
     max_word_length: int
     type_token_ratio: float
-    mean_morphological_variation: float
-    min_morphological_variation: int
-    max_morphological_variation: int
+    mean_lemma_morphological_variation: float
+    min_lemma_morphological_variation: int
+    max_lemma_morphological_variation: int
 
     def as_row(self) -> dict[str, str | int | float]:
         return {
@@ -153,10 +157,40 @@ class CorpusStatistics:
             "min_word_length": self.min_word_length,
             "max_word_length": self.max_word_length,
             "type_token_ratio": round(self.type_token_ratio, 6),
-            "mean_morphological_variation": round(self.mean_morphological_variation, 6),
-            "min_morphological_variation": self.min_morphological_variation,
-            "max_morphological_variation": self.max_morphological_variation,
+            "mean_lemma_morphological_variation": round(
+                self.mean_lemma_morphological_variation, 6
+            ),
+            "min_lemma_morphological_variation": self.min_lemma_morphological_variation,
+            "max_lemma_morphological_variation": self.max_lemma_morphological_variation,
         }
+
+
+@dataclass(frozen=True)
+class MorphologyHistograms:
+    """
+    Distribuição da variação morfológica dos LEMAs do corpus.
+
+    Cada chave é a variação de um lema e o valor é a quantidade de lemas com
+    essa variação. Serve para reconstruir a distribuição completa sem guardar
+    os lemas.
+    """
+
+    by_lemma: Counter[int]
+
+    def mean(self) -> float:
+        """Média da variação dos lemas."""
+        total = sum(self.by_lemma.values())
+        if not total:
+            return 0.0
+        return sum(variation * count for variation, count in self.by_lemma.items()) / total
+
+    def minimum(self) -> int:
+        """Menor variação entre os lemas."""
+        return min(self.by_lemma) if self.by_lemma else 0
+
+    def maximum(self) -> int:
+        """Maior variação entre os lemas."""
+        return max(self.by_lemma) if self.by_lemma else 0
 
 
 @dataclass(frozen=True)
@@ -166,6 +200,7 @@ class FileAnalysis:
     statistics: CorpusStatistics
     disagreements: tuple[MultiWordDisagreement, ...]
     variations: dict[str, set[str]]
+    morphology: MorphologyHistograms
 
 
 def is_multiword(token: Token) -> bool:
@@ -328,7 +363,7 @@ def compute_statistics(path: Path) -> FileAnalysis:
                     # próprio FORM.
                     for subtoken in subtokens:
                         if is_morphology_token(subtoken):
-                            morphology[subtoken["form"]].add(
+                            morphology[subtoken["lemma"]].add(
                                 feature_tuple(subtoken.get("feats"))
                             )
                             variations[subtoken["lemma"]].add(subtoken["form"])
@@ -351,7 +386,7 @@ def compute_statistics(path: Path) -> FileAnalysis:
                 if not is_ignored_numeral(token):
                     word_lengths.append(len(token["form"]))
                 if is_morphology_token(token):
-                    morphology[token["form"]].add(feature_tuple(token.get("feats")))
+                    morphology[token["lemma"]].add(feature_tuple(token.get("feats")))
                     variations[token["lemma"]].add(token["form"])
 
     # A contagem oficial de tokens do stats.xml inclui a pontuação, que é
@@ -364,11 +399,11 @@ def compute_statistics(path: Path) -> FileAnalysis:
     max_word_length = max(word_lengths) if word_lengths else 0
 
     variation_counts = [len(tuples) for tuples in morphology.values()]
-    mean_morphological_variation = (
+    mean_lemma_morphological_variation = (
         sum(variation_counts) / len(variation_counts) if variation_counts else 0.0
     )
-    min_morphological_variation = min(variation_counts) if variation_counts else 0
-    max_morphological_variation = max(variation_counts) if variation_counts else 0
+    min_lemma_morphological_variation = min(variation_counts) if variation_counts else 0
+    max_lemma_morphological_variation = max(variation_counts) if variation_counts else 0
 
     statistics = CorpusStatistics(
         corpus=path.stem,
@@ -379,14 +414,17 @@ def compute_statistics(path: Path) -> FileAnalysis:
         min_word_length=min_word_length,
         max_word_length=max_word_length,
         type_token_ratio=type_token_ratio,
-        mean_morphological_variation=mean_morphological_variation,
-        min_morphological_variation=min_morphological_variation,
-        max_morphological_variation=max_morphological_variation,
+        mean_lemma_morphological_variation=mean_lemma_morphological_variation,
+        min_lemma_morphological_variation=min_lemma_morphological_variation,
+        max_lemma_morphological_variation=max_lemma_morphological_variation,
     )
     return FileAnalysis(
         statistics=statistics,
         disagreements=tuple(disagreements),
         variations={lemma: set(forms) for lemma, forms in variations.items()},
+        morphology=MorphologyHistograms(
+            by_lemma=Counter(len(tuples) for tuples in morphology.values()),
+        ),
     )
 
 
