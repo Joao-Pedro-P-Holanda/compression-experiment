@@ -1,0 +1,28 @@
+# This CITATION.cff file was generated with cffinit.
+# Visit https://bit.ly/cffinit to generate yours today!
+
+cff-version: 1.2.0
+title: Compression experiment
+message: >-
+  If you use this software, please cite it using the
+  metadata from this file.
+type: software
+authors:
+  - given-names: João Pedro
+    family-names: Holanda
+    email: joaopedroph@alu.ufc.br
+    affiliation: Federal University of Ceará
+    orcid: 'https://orcid.org/0009-0007-0385-7009'
+repository-code: >-
+  https://github.com/Joao-Pedro-P-Holanda/compression-experiment
+abstract: >-
+  Compression experiments conducted on the lzma2, gzip,
+  bzip2 and lz4 evaluating the efficiency of compression and
+  the relation to multiple morphological statistics of a
+  three language corpora annotated with the Universal
+  Dependencies format
+keywords:
+  - compression
+  - natural language processing
+  - morphology
+license: GPL-3.0-or-later
